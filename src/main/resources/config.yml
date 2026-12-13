@@ -1,0 +1,36 @@
+# BlimpCustoms
+# Custom 3D items and seasonal decorations rendered via Minecraft 26.3 item_model
+# components and paired ItemDisplay + Interaction entities.
+
+resource-pack:
+  # Automatically prompt players to load the resource pack when they join.
+  send-on-join: true
+  # Require the pack (true kicks players who decline). Keep false for friendly servers.
+  required: false
+  # Public HTTPS URL to BlimpCustoms-resourcepack.zip (defaults to the latest GitHub Release).
+  # Clear to "" if you want players to install the resource pack manually instead.
+  url: "https://github.com/PorterK/BlimpCustoms/releases/download/latest/BlimpCustoms-resourcepack.zip"
+  # Optional 40-character hex SHA-1 hash of the zip so Minecraft caches updates cleanly.
+  sha1: ""
+  # Message shown in the client resource pack prompt (MiniMessage supported).
+  prompt: "<#4FC3F7>BlimpCustoms</#4FC3F7> <gray>adds custom 3D items and seasonal decorations!</gray>"
+
+decorations:
+  # Place invisible Minecraft light blocks inside glowing decorations (tree, string lights, door).
+  emit-light: true
+  # Spawn subtle particles when placing, breaking, or interacting with decorations.
+  particles: true
+  # Allow players to click wrapped gifts with an item in hand to wrap a surprise inside.
+  wrappable-gifts: true
+  # Right-click a placed Christmas Tree to play note-block holiday melodies.
+  tree-music: true
+  # Volume of Christmas Tree note-block music (0.05 to 2.0).
+  tree-music-volume: 0.75
+  # Worlds where placing BlimpCustoms items is disabled.
+  disabled-worlds: []
+
+recipes:
+  # Register survival crafting recipes for BlimpCustoms items.
+  enabled: true
+  # Automatically unlock BlimpCustoms recipes in each player's recipe book on join.
+  unlock-on-join: true

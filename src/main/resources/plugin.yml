@@ -1,0 +1,24 @@
+name: BlimpCustoms
+version: '${version}'
+main: net.kalob.BlimpCustoms.BlimpCustomsPlugin
+api-version: '26.3'
+description: Custom 3D items and seasonal decorations powered by a resource pack and ItemDisplay entities.
+author: PorterK
+website: https://github.com/PorterK/BlimpCustoms
+
+commands:
+  blimp:
+    description: Browse custom items, give decorations, or apply the resource pack
+    usage: /<command> [menu|give|pack|list|reload]
+    aliases: [bc, customs, christmas, xmas]
+
+permissions:
+  blimpcustoms.use:
+    description: Place, interact with, and break BlimpCustoms items
+    default: true
+  blimpcustoms.catalog:
+    description: Open the BlimpCustoms catalog menu and grab items
+    default: op
+  blimpcustoms.admin:
+    description: Give items to other players and reload BlimpCustoms
+    default: op
