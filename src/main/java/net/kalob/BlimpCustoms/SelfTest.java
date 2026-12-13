@@ -73,6 +73,8 @@ final class SelfTest {
             }
             expect(Items.identify(stack).orElse(null) == item,
                     item.id() + " failed PDC identification");
+            expect(item.baseMaterial().getMaxStackSize() == 64,
+                    item.id() + " base material does not stack to 64: " + item.baseMaterial());
         }
     }
 

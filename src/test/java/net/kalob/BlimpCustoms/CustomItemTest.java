@@ -21,6 +21,8 @@ class CustomItemTest {
             assertEquals(item, CustomItem.byId(item.id().toUpperCase()).orElseThrow());
             assertEquals(CustomItem.NAMESPACE, item.modelKey().getNamespace());
             assertEquals(item.modelId(), item.modelKey().getKey());
+            assertFalse(item.baseMaterial().name().endsWith("_SHULKER_BOX"),
+                    item.id() + " must use a stackable base material, not " + item.baseMaterial());
         }
         assertEquals(10, CustomItem.GIFT_VARIANTS.size(), "expected 10 random gift variants");
         assertTrue(CustomItem.CHRISTMAS_GIFT.isRandomGift());

@@ -36,7 +36,7 @@ public enum CustomItem {
                     "<gray>Right-click a placed gift with an item</gray>",
                     "<gray>to wrap a surprise inside.</gray>"
             ),
-            Material.RED_SHULKER_BOX, Placement.FLOOR, 1.0f, 0.75f, 0.85f, 0, true, true
+            Material.RED_WOOL, Placement.FLOOR, 1.0f, 0.75f, 0.85f, 0, true, true
     ),
 
     HOLIDAY_WREATH(
@@ -69,7 +69,7 @@ public enum CustomItem {
                     "<gray>carrot nose and cozy plaid scarf.</gray>",
                     "<dark_gray>Place outdoors or by the hearth</dark_gray>"
             ),
-            Material.SNOWBALL, Placement.FLOOR, 1.15f, 0.85f, 1.85f, 0, false, false
+            Material.SNOW_BLOCK, Placement.FLOOR, 1.15f, 0.85f, 1.85f, 0, false, false
     ),
 
     WREATH_DOOR(
@@ -89,70 +89,70 @@ public enum CustomItem {
             "gift_red", "gift_red",
             "<#D32F2F>Crimson & Gold Gift</#D32F2F>",
             giftLore("Classic crimson damask present tied with a satin gold bow."),
-            Material.RED_SHULKER_BOX, Placement.FLOOR, 1.0f, 0.75f, 0.85f, 0, true, false
+            Material.RED_WOOL, Placement.FLOOR, 1.0f, 0.75f, 0.85f, 0, true, false
     ),
 
     GIFT_GREEN(
             "gift_green", "gift_green",
             "<#1B8A5A>Emerald Striped Gift</#1B8A5A>",
             giftLore("Tall candy-striped present topped with a holly bow."),
-            Material.GREEN_SHULKER_BOX, Placement.FLOOR, 1.0f, 0.65f, 1.05f, 0, true, false
+            Material.GREEN_WOOL, Placement.FLOOR, 1.0f, 0.65f, 1.05f, 0, true, false
     ),
 
     GIFT_BLUE(
             "gift_blue", "gift_blue",
             "<#42A5F5>Frosty Snowflake Gift</#42A5F5>",
             giftLore("Wide royal-blue sweater box with a shimmering silver rosette."),
-            Material.BLUE_SHULKER_BOX, Placement.FLOOR, 1.0f, 0.85f, 0.62f, 0, true, false
+            Material.BLUE_WOOL, Placement.FLOOR, 1.0f, 0.85f, 0.62f, 0, true, false
     ),
 
     GIFT_GOLD(
             "gift_gold", "gift_gold",
             "<#FFD54F>Gilded Velvet Gift</#FFD54F>",
             giftLore("Embossed champagne-gold cube with burgundy ribbon & bells."),
-            Material.YELLOW_SHULKER_BOX, Placement.FLOOR, 1.0f, 0.72f, 0.85f, 0, true, false
+            Material.YELLOW_WOOL, Placement.FLOOR, 1.0f, 0.72f, 0.85f, 0, true, false
     ),
 
     GIFT_PLAID(
             "gift_plaid", "gift_plaid",
             "<#C62828>Cabin Tartan Gift</#C62828>",
             giftLore("Cozy tartan plaid box tied with twine and a pine sprig."),
-            Material.BROWN_SHULKER_BOX, Placement.FLOOR, 1.0f, 0.78f, 0.74f, 0, true, false
+            Material.BROWN_WOOL, Placement.FLOOR, 1.0f, 0.78f, 0.74f, 0, true, false
     ),
 
     GIFT_PEPPERMINT(
             "gift_peppermint", "gift_peppermint",
             "<#FF7043>Peppermint Hatbox Gift</#FF7043>",
             giftLore("Round candy-striped hatbox with a mini candy cane topper."),
-            Material.PINK_SHULKER_BOX, Placement.FLOOR, 1.0f, 0.72f, 0.85f, 0, true, false
+            Material.PINK_WOOL, Placement.FLOOR, 1.0f, 0.72f, 0.85f, 0, true, false
     ),
 
     GIFT_PURPLE(
             "gift_purple", "gift_purple",
             "<#AB47BC>Sugarplum Star Gift</#AB47BC>",
             giftLore("Slender velvet plum box with rose-gold ribbon and star tag."),
-            Material.PURPLE_SHULKER_BOX, Placement.FLOOR, 1.0f, 0.62f, 1.05f, 0, true, false
+            Material.PURPLE_WOOL, Placement.FLOOR, 1.0f, 0.62f, 1.05f, 0, true, false
     ),
 
     GIFT_KRAFT(
             "gift_kraft", "gift_kraft",
             "<#BCAAA4>Nordic Kraft Parcel</#BCAAA4>",
             giftLore("Wide stitched brown-kraft parcel tied with evergreen & twine."),
-            Material.LIGHT_GRAY_SHULKER_BOX, Placement.FLOOR, 1.0f, 0.85f, 0.68f, 0, true, false
+            Material.LIGHT_GRAY_WOOL, Placement.FLOOR, 1.0f, 0.85f, 0.68f, 0, true, false
     ),
 
     GIFT_STACK(
             "gift_stack", "gift_stack",
             "<#5C6BC0>Double-Stacked Gifts</#5C6BC0>",
             giftLore("Two playfully stacked presents in navy, silver, red & gold."),
-            Material.CYAN_SHULKER_BOX, Placement.FLOOR, 1.0f, 0.8f, 1.0f, 0, true, false
+            Material.CYAN_WOOL, Placement.FLOOR, 1.0f, 0.8f, 1.0f, 0, true, false
     ),
 
     GIFT_TRIO(
             "gift_trio", "gift_trio",
             "<#66BB6A>Mini Gift Trio</#66BB6A>",
             giftLore("A cozy cluster of three petite holiday presents."),
-            Material.LIME_SHULKER_BOX, Placement.FLOOR, 1.0f, 0.9f, 0.65f, 0, true, false
+            Material.LIME_WOOL, Placement.FLOOR, 1.0f, 0.9f, 0.65f, 0, true, false
     );
 
     public enum Placement {
