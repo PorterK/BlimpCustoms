@@ -1,13 +1,13 @@
 # BlimpCustoms
 
-Custom 3D items and seasonal decoration packs for Paper 26.3 powered by a custom Minecraft resource pack (`item_model` components) and paired `ItemDisplay` + `Interaction` entities.
+Custom 3D items and seasonal decoration packs for Paper 26.4.1 powered by a custom Minecraft resource pack (`item_model` components) and paired `ItemDisplay` + `Interaction` entities.
 
 ## Download
 
 - **[⬇ BlimpCustoms.jar (latest build)](https://github.com/PorterK/BlimpCustoms/releases/download/latest/BlimpCustoms.jar)**
 - **[⬇ BlimpCustoms-resourcepack.zip (latest resource pack)](https://github.com/PorterK/BlimpCustoms/releases/download/latest/BlimpCustoms-resourcepack.zip)**
 
-Requires **Paper 26.3** running on **Java 25**.
+Requires **Paper 26.4.1** running on **Java 25**.
 
 ## Installation
 
@@ -127,4 +127,4 @@ node tools/build_showcase.mjs
 node tools/build_inventory_preview.mjs
 ```
 
-GitHub Actions builds every push, runs unit tests, executes a live Paper 26.3 self-test (`-Dblimpcustoms.selftest=true`), and publishes both `BlimpCustoms.jar` and `BlimpCustoms-resourcepack.zip` to the **latest** release (and versioned releases on `v*` tags).
+GitHub Actions builds every push, runs unit tests, executes a live Paper 26.4.1 self-test (`-Dblimpcustoms.selftest=true`), and publishes both `BlimpCustoms.jar` and `BlimpCustoms-resourcepack.zip` to the **latest** release (and versioned releases on `v*` tags).

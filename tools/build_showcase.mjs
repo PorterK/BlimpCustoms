@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Builds a self-contained interactive 3D studio showcase HTML page by reading
- * all 15 Minecraft 26.3 JSON models and 64x64 pixel-art PNG textures directly
+ * all 15 Minecraft 26.4.1 JSON models and 64x64 pixel-art PNG textures directly
  * from resourcepack/assets/blimpcustoms/.
  */
 

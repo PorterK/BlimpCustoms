@@ -12,7 +12,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * BlimpCustoms: festive 3D Christmas decorations backed by a custom Minecraft 26.3
+ * BlimpCustoms: festive 3D Christmas decorations backed by a custom Minecraft 26.4.1
  * resource pack (item_model components) and paired ItemDisplay + Interaction entities.
  */
 public final class BlimpCustomsPlugin extends JavaPlugin {

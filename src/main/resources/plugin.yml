@@ -1,7 +1,7 @@
 name: BlimpCustoms
 version: '${version}'
 main: net.kalob.BlimpCustoms.BlimpCustomsPlugin
-api-version: '26.3'
+api-version: '26.4.1'
 description: Custom 3D items and seasonal decorations powered by a resource pack and ItemDisplay entities.
 author: PorterK
 website: https://github.com/PorterK/BlimpCustoms

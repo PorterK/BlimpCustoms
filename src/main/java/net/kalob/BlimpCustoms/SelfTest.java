@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Headless self-test invoked in CI on a live Paper 26.3 server via {@code -Dblimpcustoms.selftest=true}.
+ * Headless self-test invoked in CI on a live Paper 26.4.1 server via {@code -Dblimpcustoms.selftest=true}.
  */
 final class SelfTest {
 

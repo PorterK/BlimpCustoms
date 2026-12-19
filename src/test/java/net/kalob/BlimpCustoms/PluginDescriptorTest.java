@@ -28,8 +28,8 @@ class PluginDescriptorTest {
     }
 
     @Test
-    void targetsMinecraft26_3() throws Exception {
-        assertEquals("26.3", load("plugin.yml").getString("api-version"));
+    void targetsMinecraft26_4_1() throws Exception {
+        assertEquals("26.4.1", load("plugin.yml").getString("api-version"));
     }
 
     @Test

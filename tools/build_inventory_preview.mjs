@@ -311,7 +311,7 @@ const html = `<!DOCTYPE html>
 <div class="wrap">
   <div class="panel">
     <div class="head">
-      <div class="title">In-Game Inventory Icons (Live 3D Models via Minecraft 26.3 item_model)</div>
+      <div class="title">In-Game Inventory Icons (Live 3D Models via Minecraft 26.4.1 item_model)</div>
       <div class="sub">Rendered with each model's exact display.gui transform · gold border = primary /blimp items</div>
     </div>
     <div class="mc-chest">
