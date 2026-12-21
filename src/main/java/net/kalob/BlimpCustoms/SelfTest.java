@@ -7,6 +7,7 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.type.Light;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
@@ -43,11 +44,12 @@ final class SelfTest {
         step("item models & PDC tags", this::checkItemStacks);
         step("place & remove floor decorations", this::checkFloorPlacement);
         step("place & remove wall decorations", this::checkWallPlacement);
+        step("string lights snow, corners & light sync", this::checkStringLightEdgeCases);
         step("place, toggle & remove wreath door", this::checkDoorPlacement);
         step("wrap & unwrap gift box", this::checkGiftWrapping);
         step("random painting-style gift placement", this::checkRandomGiftPlacement);
         step("survival crafting recipes registered", this::checkRecipes);
-        finish();
+        checkRealLightPropagationThenFinish();
     }
 
     private void prepare() {
@@ -109,10 +111,86 @@ final class SelfTest {
         expect(placed.isPresent(), "failed to place string_lights on north wall");
         if (placed.isPresent()) {
             var decor = placed.get();
-            expect(wall.getRelative(BlockFace.NORTH).getType() == Material.LIGHT, "string_lights did not emit LIGHT block");
+            Block lightBlock = wall.getRelative(BlockFace.NORTH);
+            expect(lightBlock.getType() == Material.LIGHT, "string_lights did not emit LIGHT block");
+            expect(lightBlock.getBlockData() instanceof Light ld && ld.getLevel() == CustomItem.STRING_LIGHTS.lightLevel(),
+                    "string_lights LIGHT block did not have expected level " + CustomItem.STRING_LIGHTS.lightLevel());
             plugin.decorations().remove(decor.hitbox(), false);
-            expect(wall.getRelative(BlockFace.NORTH).getType() == Material.AIR, "string_lights LIGHT block not cleaned up");
+            expect(lightBlock.getType() == Material.AIR, "string_lights LIGHT block not cleaned up");
         }
+    }
+
+    private void checkStringLightEdgeCases() {
+        // 1. Replaceable snow layer in target space must still get a LIGHT block
+        Block snowWall = origin.clone().add(4, 1, 0).getBlock();
+        snowWall.setType(Material.OAK_PLANKS, false);
+        Block snowFloor = origin.clone().add(4, 0, -1).getBlock();
+        snowFloor.setType(Material.OAK_PLANKS, false);
+        Block snowTarget = snowWall.getRelative(BlockFace.NORTH);
+        snowTarget.setType(Material.SNOW, false);
+
+        var onSnow = plugin.decorations().place(CustomItem.STRING_LIGHTS, snowWall, BlockFace.NORTH, 0f);
+        expect(onSnow.isPresent(), "failed to place string_lights into replaceable snow space");
+        if (onSnow.isPresent()) {
+            expect(snowTarget.getType() == Material.LIGHT, "string_lights placed in snow did not emit LIGHT block");
+            // Simulate LIGHT block getting cleared, then verify syncDecorationLight restores it
+            snowTarget.setType(Material.AIR, true);
+            plugin.decorations().syncDecorationLight(onSnow.get().hitbox());
+            expect(snowTarget.getType() == Material.LIGHT, "syncDecorationLight did not restore missing LIGHT block");
+            plugin.decorations().remove(onSnow.get().hitbox(), false);
+            expect(snowTarget.getType() == Material.AIR, "snow-placed string_lights LIGHT block not cleaned up");
+        }
+
+        // 2. Inside corner: wreath (level 5) + string_lights (level 15) sharing one target block
+        Block northWall = origin.clone().add(6, 1, 1).getBlock();
+        Block eastWall = origin.clone().add(5, 1, 0).getBlock();
+        Block corner = origin.clone().add(6, 1, 0).getBlock();
+        northWall.setType(Material.OAK_PLANKS, false);
+        eastWall.setType(Material.OAK_PLANKS, false);
+        corner.setType(Material.AIR, false);
+
+        var wreath = plugin.decorations().place(CustomItem.HOLIDAY_WREATH, northWall, BlockFace.NORTH, 0f);
+        var lights = plugin.decorations().place(CustomItem.STRING_LIGHTS, eastWall, BlockFace.EAST, 90f);
+        expect(wreath.isPresent() && lights.isPresent(), "failed to place inside-corner wreath + string_lights");
+        if (wreath.isPresent() && lights.isPresent()) {
+            expect(corner.getBlockData() instanceof Light ld && ld.getLevel() == CustomItem.STRING_LIGHTS.lightLevel(),
+                    "inside-corner LIGHT did not upgrade to string_lights level");
+            plugin.decorations().remove(lights.get().hitbox(), false);
+            expect(corner.getBlockData() instanceof Light ld && ld.getLevel() == CustomItem.HOLIDAY_WREATH.lightLevel(),
+                    "inside-corner LIGHT did not downgrade cleanly to wreath level after removing string_lights");
+            plugin.decorations().remove(wreath.get().hitbox(), false);
+            expect(corner.getType() == Material.AIR, "inside-corner LIGHT not cleaned up after removing last decoration");
+        }
+    }
+
+    private void checkRealLightPropagationThenFinish() {
+        Block wall = origin.clone().add(2, 1, 0).getBlock();
+        Block target = wall.getRelative(BlockFace.NORTH);
+        Block adjacent = target.getRelative(BlockFace.NORTH);
+        target.setType(Material.AIR, true);
+        adjacent.setType(Material.AIR, true);
+
+        var placed = plugin.decorations().place(CustomItem.STRING_LIGHTS, wall, BlockFace.NORTH, 0f);
+        if (placed.isEmpty()) {
+            failures.add("real light propagation: failed to place string_lights");
+            finish();
+            return;
+        }
+        var decor = placed.get();
+        // Wait 5 ticks for Paper's Starlight engine to propagate block light into neighboring blocks
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            step("string lights propagate real block light", () -> {
+                int selfLight = target.getLightFromBlocks();
+                int adjLight = adjacent.getLightFromBlocks();
+                expect(selfLight == CustomItem.STRING_LIGHTS.lightLevel(),
+                        "expected string_lights block light " + CustomItem.STRING_LIGHTS.lightLevel() + ", got " + selfLight);
+                expect(adjLight == CustomItem.STRING_LIGHTS.lightLevel() - 1,
+                        "expected adjacent block light " + (CustomItem.STRING_LIGHTS.lightLevel() - 1) + ", got " + adjLight);
+                plugin.decorations().remove(decor.hitbox(), false);
+                expect(target.getType() == Material.AIR, "propagation test LIGHT block not cleaned up");
+            });
+            finish();
+        }, 5L);
     }
 
     private void checkDoorPlacement() {

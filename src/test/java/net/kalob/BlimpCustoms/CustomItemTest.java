@@ -75,5 +75,10 @@ class CustomItemTest {
             assertTrue(Files.isRegularFile(model), "missing model json: " + model);
             assertTrue(Files.isRegularFile(texture), "missing texture png: " + texture);
         }
+
+        // Translucent colored glow composite layer for Festive String Lights
+        assertTrue(Files.isRegularFile(ns.resolve("models/item/string_lights_glow.json")), "missing string_lights_glow model");
+        assertTrue(Files.isRegularFile(ns.resolve("textures/item/string_lights_glow.png")), "missing string_lights_glow texture");
+        assertEquals(15, CustomItem.STRING_LIGHTS.lightLevel(), "string_lights should emit max light level 15");
     }
 }

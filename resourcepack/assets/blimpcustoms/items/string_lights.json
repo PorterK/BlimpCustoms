@@ -1,6 +1,28 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "blimpcustoms:item/string_lights"
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": "fixed",
+        "model": {
+          "type": "minecraft:composite",
+          "models": [
+            {
+              "type": "minecraft:model",
+              "model": "blimpcustoms:item/string_lights"
+            },
+            {
+              "type": "minecraft:model",
+              "model": "blimpcustoms:item/string_lights_glow"
+            }
+          ]
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "blimpcustoms:item/string_lights"
+    }
   }
 }

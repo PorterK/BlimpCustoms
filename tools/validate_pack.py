@@ -31,6 +31,32 @@ VALID_ANGLES = {-45.0, -22.5, 0.0, 22.5, 45.0}
 VALID_FACES = {"north", "south", "east", "west", "up", "down"}
 
 
+EXTRA_MODELS = [
+    ("string_lights_glow", "string_lights_glow"),
+]
+
+
+def collect_model_refs(node) -> list[str]:
+    if not isinstance(node, dict):
+        return []
+    mtype = node.get("type")
+    if mtype == "minecraft:model":
+        ref = node.get("model")
+        return [ref] if isinstance(ref, str) else []
+    if mtype == "minecraft:composite":
+        refs = []
+        for sub in node.get("models", []):
+            refs.extend(collect_model_refs(sub))
+        return refs
+    if mtype == "minecraft:select":
+        refs = []
+        for case in node.get("cases", []):
+            refs.extend(collect_model_refs(case.get("model")))
+        refs.extend(collect_model_refs(node.get("fallback")))
+        return refs
+    return []
+
+
 def read_png_dimensions(path: Path):
     data = path.read_bytes()
     if len(data) < 24 or data[:8] != b"\x89PNG\r\n\x1a\n":
@@ -65,9 +91,9 @@ def validate():
         try:
             idef = json.loads(item_def.read_text(encoding="utf-8"))
             expected_model = f"blimpcustoms:item/{item_id}"
-            actual_model = idef.get("model", {}).get("model")
-            if actual_model != expected_model:
-                errors.append(f"[{item_id}] item def model mismatch: {actual_model} != {expected_model}")
+            refs = collect_model_refs(idef.get("model"))
+            if expected_model not in refs:
+                errors.append(f"[{item_id}] item def missing model ref {expected_model}: {refs}")
         except Exception as exc:
             errors.append(f"[{item_id}] Invalid item def JSON: {exc}")
 
@@ -137,6 +163,34 @@ def validate():
             )
         except Exception as exc:
             errors.append(f"[{item_id}] Invalid model JSON: {exc}")
+
+    for model_id, tex_id in EXTRA_MODELS:
+        model_path = NS / "models" / "item" / f"{model_id}.json"
+        tex_path = NS / "textures" / "item" / f"{tex_id}.png"
+        if not model_path.is_file():
+            errors.append(f"[{model_id}] Missing extra model: {model_path.relative_to(ROOT)}")
+            continue
+        if not tex_path.is_file():
+            errors.append(f"[{model_id}] Missing extra texture: {tex_path.relative_to(ROOT)}")
+            continue
+        try:
+            w, h, nbytes = read_png_dimensions(tex_path)
+            if w <= 0 or h <= 0 or (w & (w - 1)) != 0 or (h & (h - 1)) != 0:
+                errors.append(f"[{model_id}] Texture dimensions must be power-of-two: {w}x{h}")
+            model = json.loads(model_path.read_text(encoding="utf-8"))
+            elements = model.get("elements", [])
+            if not elements:
+                errors.append(f"[{model_id}] Extra model has no elements")
+            for idx, el in enumerate(elements):
+                f, t = el.get("from"), el.get("to")
+                for axis in range(3):
+                    if f[axis] < -16.0 or t[axis] > 32.0 or f[axis] > t[axis]:
+                        errors.append(f"[{model_id}] element {idx}: invalid axis {axis}: {f[axis]}..{t[axis]}")
+            summary.append(
+                f"  OK  {model_id:16s} | {len(elements):3d} glow planes | tex {w}x{h} ({nbytes:5d} B)"
+            )
+        except Exception as exc:
+            errors.append(f"[{model_id}] Invalid extra model/texture: {exc}")
 
     print("BlimpCustoms Resource Pack Validation:")
     for line in summary:

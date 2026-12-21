@@ -58,7 +58,7 @@ public enum CustomItem {
                     "<gray>along a dark evergreen cord.</gray>",
                     "<dark_gray>Hang along walls, roofs, or eaves</dark_gray>"
             ),
-            Material.GLOWSTONE_DUST, Placement.WALL, 1.0f, 1.0f, 0.7f, 14, false, false
+            Material.GLOWSTONE_DUST, Placement.WALL, 1.0f, 1.0f, 0.7f, 15, false, false
     ),
 
     FESTIVE_SNOWMAN(

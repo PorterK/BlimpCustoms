@@ -43,7 +43,7 @@ Players can also re-apply the pack anytime with `/blimp pack`. If you self-host 
 | `christmas_tree` | Christmas Tree | Floor (8-way yaw) | Emits warm light (`LIGHT` level 12); right-click to toggle a 10-song shuffled note-block Christmas jukebox (~8 min full-form playlist) |
 | `christmas_gift` | Christmas Gift (Random) | Floor (8-way yaw) | Places 1 of 10 unique gift models at random (like paintings!); right-click a placed gift with an item to wrap a surprise inside |
 | `holiday_wreath` | Holiday Wreath | Wall (4-way) | Subtle festive glow (`LIGHT` level 5) |
-| `string_lights` | Festive String Lights | Wall / Eave (4-way, tileable) | Emits warm light (`LIGHT` level 14) |
+| `string_lights` | Festive String Lights | Wall / Eave (4-way, tileable) | Emits bright warm light (`LIGHT` level 15), soft colored wall-wash & bulb halos (red, green, amber, blue, warm white), and subtle colored twinkle particles |
 | `festive_snowman` | Festive Snowman | Floor (8-way yaw) | Snow & sparkle placement particles |
 | `wreath_door` | Festive Wreath Door | Doorway (4-way, 1×2) | Right-click to swing open/closed smoothly around its hinge |
 

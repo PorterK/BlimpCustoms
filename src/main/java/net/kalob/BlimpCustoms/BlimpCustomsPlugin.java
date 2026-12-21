@@ -45,10 +45,12 @@ public final class BlimpCustomsPlugin extends JavaPlugin {
 
         treeMusic = new TreeMusic(this);
         decorations = new DecorationManager(this);
+        decorations.startAmbientGlow();
         CatalogMenu catalogMenu = new CatalogMenu(this);
 
         getServer().getPluginManager().registerEvents(new DecorListener(this, decorations), this);
         getServer().getPluginManager().registerEvents(catalogMenu, this);
+        getServer().getScheduler().runTask(this, decorations::syncLoadedLights);
 
         PluginCommand command = getCommand("blimp");
         if (command != null) {
@@ -65,6 +67,9 @@ public final class BlimpCustomsPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (decorations != null) {
+            decorations.stopAmbientGlow();
+        }
         if (treeMusic != null) {
             treeMusic.stopAll();
         }
@@ -109,6 +114,10 @@ public final class BlimpCustomsPlugin extends JavaPlugin {
         disabledWorlds.clear();
         for (String world : getConfig().getStringList("decorations.disabled-worlds")) {
             disabledWorlds.add(world.toLowerCase(Locale.ROOT));
+        }
+
+        if (decorations != null) {
+            decorations.syncLoadedLights();
         }
     }
 

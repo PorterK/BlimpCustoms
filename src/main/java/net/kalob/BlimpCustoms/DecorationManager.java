@@ -1,5 +1,8 @@
 package net.kalob.BlimpCustoms;
 
+import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
+import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -8,19 +11,24 @@ import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.Levelled;
 import org.bukkit.block.data.type.Light;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Transformation;
 import org.joml.AxisAngle4f;
 import org.joml.Vector3f;
 
+import java.util.HashSet;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -39,10 +47,34 @@ public final class DecorationManager {
     static final NamespacedKey DOOR_BASE_POS_KEY = new NamespacedKey(CustomItem.NAMESPACE, "door_base_pos");
     static final NamespacedKey DOOR_OPEN_KEY = new NamespacedKey(CustomItem.NAMESPACE, "door_open");
 
+    private record BulbSpec(double mx, double my, double mz, Color core, Color glow) {}
+
+    // Exact model-space glass centers & colors for the 5 C9 bulbs in string_lights.json
+    private static final BulbSpec[] STRING_LIGHT_BULBS = {
+            new BulbSpec(1.6, 9.95, 14.35, Color.fromRGB(0xFF, 0x60, 0x70), Color.fromRGB(0xE0, 0x14, 0x2C)),  // Red
+            new BulbSpec(4.8, 8.24, 14.35, Color.fromRGB(0x78, 0xFF, 0xA8), Color.fromRGB(0x14, 0xB0, 0x4A)),  // Green
+            new BulbSpec(8.0, 7.64, 14.35, Color.fromRGB(0xFF, 0xEA, 0x8A), Color.fromRGB(0xFF, 0xA4, 0x12)),  // Amber
+            new BulbSpec(11.2, 8.24, 14.35, Color.fromRGB(0x8A, 0xC0, 0xFF), Color.fromRGB(0x1E, 0x5A, 0xF0)), // Blue
+            new BulbSpec(14.4, 9.95, 14.35, Color.fromRGB(0xFF, 0xFC, 0xF0), Color.fromRGB(0xFF, 0xD8, 0x8C))  // Warm White
+    };
+
     private final BlimpCustomsPlugin plugin;
+    private BukkitTask ambientGlowTask;
 
     public DecorationManager(BlimpCustomsPlugin plugin) {
         this.plugin = plugin;
+    }
+
+    public void startAmbientGlow() {
+        stopAmbientGlow();
+        ambientGlowTask = Bukkit.getScheduler().runTaskTimer(plugin, this::tickAmbientGlow, 20L, 10L);
+    }
+
+    public void stopAmbientGlow() {
+        if (ambientGlowTask != null) {
+            ambientGlowTask.cancel();
+            ambientGlowTask = null;
+        }
     }
 
     public record PlacedDecoration(ItemDisplay display, Interaction hitbox) {}
@@ -120,8 +152,8 @@ public final class DecorationManager {
             target.setType(Material.BARRIER, false);
             upper.setType(Material.BARRIER, false);
             doorBasePos = encodePos(target);
-        } else if (plugin.emitLight() && item.lightLevel() > 0 && target.getType().isAir()) {
-            setLightBlock(target, item.lightLevel());
+        } else if (plugin.emitLight() && item.lightLevel() > 0 && isLightable(target)) {
+            applyLight(target, item.lightLevel());
             lightPos = encodePos(target);
         }
 
@@ -218,7 +250,7 @@ public final class DecorationManager {
                 if (base.getType() == Material.BARRIER) base.setType(Material.AIR, false);
                 if (top.getType() == Material.BARRIER) {
                     if (plugin.emitLight() && item.lightLevel() > 0) {
-                        setLightBlock(top, item.lightLevel());
+                        setLightBlock(top, item.lightLevel(), false);
                     } else {
                         top.setType(Material.AIR, false);
                     }
@@ -290,10 +322,17 @@ public final class DecorationManager {
             } catch (IllegalArgumentException ignored) {}
         }
 
-        // Clear any invisible light block we placed
+        // Clear or downgrade any invisible light block we placed, preserving light for
+        // sibling glowing decorations sharing the same block (e.g., inside wall corners).
         Block lightBlock = decodePos(world, pdc.get(LIGHT_POS_KEY, PersistentDataType.STRING));
         if (lightBlock != null && lightBlock.getType() == Material.LIGHT) {
-            lightBlock.setType(Material.AIR, false);
+            int remainingLevel = maxSiblingLightLevel(lightBlock, hitbox.getUniqueId());
+            if (remainingLevel > 0 && plugin.emitLight()) {
+                boolean waterlogged = lightBlock.getBlockData() instanceof Light existing && existing.isWaterlogged();
+                setLightBlock(lightBlock, remainingLevel, waterlogged);
+            } else {
+                clearLightBlock(lightBlock);
+            }
         }
 
         // Clear any 1x2 barrier/light blocks for a placed door
@@ -325,16 +364,188 @@ public final class DecorationManager {
         return found;
     }
 
+    /** Ensures a placed glowing decoration has its invisible light block (or clears it when emit-light is off). */
+    public void syncDecorationLight(Interaction hitbox) {
+        if (!isDecoration(hitbox)) return;
+        Optional<CustomItem> found = itemOf(hitbox);
+        if (found.isEmpty()) return;
+        CustomItem item = found.get();
+        if (item.placement() == CustomItem.Placement.DOOR || item.lightLevel() <= 0) return;
+
+        PersistentDataContainer pdc = hitbox.getPersistentDataContainer();
+        String encoded = pdc.get(LIGHT_POS_KEY, PersistentDataType.STRING);
+        Block target = decodePos(hitbox.getWorld(), encoded);
+        if (target == null) {
+            target = hitbox.getLocation().getBlock();
+            encoded = encodePos(target);
+        }
+
+        if (plugin.emitLight()) {
+            if (isLightable(target)) {
+                applyLight(target, item.lightLevel());
+                pdc.set(LIGHT_POS_KEY, PersistentDataType.STRING, encoded);
+            }
+        } else if (target.getType() == Material.LIGHT) {
+            clearLightBlock(target);
+        }
+    }
+
+    /** Synchronizes invisible light blocks for every decoration in a chunk. */
+    public void syncChunkLights(Chunk chunk) {
+        for (Entity entity : chunk.getEntities()) {
+            if (entity instanceof Interaction hitbox && isDecoration(hitbox)) {
+                syncDecorationLight(hitbox);
+            }
+        }
+    }
+
+    /** Synchronizes invisible light blocks for all decorations across currently loaded chunks. */
+    public void syncLoadedLights() {
+        for (World world : Bukkit.getWorlds()) {
+            for (Chunk chunk : world.getLoadedChunks()) {
+                syncChunkLights(chunk);
+            }
+        }
+    }
+
+    /** Restores decoration lighting at a block after a block occupying that space is broken. */
+    public void restoreLightAt(Block block) {
+        if (!plugin.emitLight() || !isLightable(block)) return;
+        String encoded = encodePos(block);
+        Location center = block.getLocation().add(0.5, 0.5, 0.5);
+        int maxLevel = 0;
+        for (Entity nearby : block.getWorld().getNearbyEntities(center, 1.5, 1.5, 1.5)) {
+            if (!(nearby instanceof Interaction hitbox) || !isDecoration(hitbox)) continue;
+            Optional<CustomItem> found = itemOf(hitbox);
+            if (found.isEmpty() || found.get().placement() == CustomItem.Placement.DOOR || found.get().lightLevel() <= 0) {
+                continue;
+            }
+            PersistentDataContainer pdc = hitbox.getPersistentDataContainer();
+            String lightPos = pdc.get(LIGHT_POS_KEY, PersistentDataType.STRING);
+            if (encoded.equals(lightPos) || (lightPos == null && hitbox.getLocation().getBlock().equals(block))) {
+                maxLevel = Math.max(maxLevel, found.get().lightLevel());
+                pdc.set(LIGHT_POS_KEY, PersistentDataType.STRING, encoded);
+            }
+        }
+        if (maxLevel > 0) {
+            applyLight(block, maxLevel);
+        }
+    }
+
+    private void tickAmbientGlow() {
+        if (!plugin.particles() || !plugin.emitLight()) return;
+        var online = Bukkit.getOnlinePlayers();
+        if (online.isEmpty()) return;
+
+        ThreadLocalRandom rng = ThreadLocalRandom.current();
+        Set<UUID> visited = new HashSet<>();
+        for (Player player : online) {
+            for (Entity nearby : player.getNearbyEntities(20.0, 12.0, 20.0)) {
+                if (!(nearby instanceof Interaction hitbox)) continue;
+                if (!visited.add(hitbox.getUniqueId())) continue;
+                if (!isDecoration(hitbox)) continue;
+                Optional<CustomItem> found = itemOf(hitbox);
+                if (found.isEmpty() || found.get() != CustomItem.STRING_LIGHTS) continue;
+                if (rng.nextDouble() > 0.45) continue;
+
+                spawnColoredBulbGlint(hitbox, rng);
+            }
+        }
+    }
+
+    private void spawnColoredBulbGlint(Interaction hitbox, ThreadLocalRandom rng) {
+        World world = hitbox.getWorld();
+        String displayIdRaw = hitbox.getPersistentDataContainer().get(DISPLAY_UUID_KEY, PersistentDataType.STRING);
+        if (displayIdRaw == null) return;
+        Entity rawDisplay;
+        try {
+            rawDisplay = world.getEntity(UUID.fromString(displayIdRaw));
+        } catch (IllegalArgumentException e) {
+            return;
+        }
+        if (!(rawDisplay instanceof ItemDisplay display) || !display.isValid()) return;
+
+        BulbSpec bulb = STRING_LIGHT_BULBS[rng.nextInt(STRING_LIGHT_BULBS.length)];
+        Location displayLoc = display.getLocation();
+        double dx = (bulb.mx() - 8.0) / 16.0;
+        double dy = (bulb.my() - 8.0) / 16.0;
+        double dz = (bulb.mz() - 8.0) / 16.0;
+        double rad = Math.toRadians(displayLoc.getYaw());
+        double cos = Math.cos(rad);
+        double sin = Math.sin(rad);
+
+        double wx = displayLoc.getX() + dx * cos - dz * sin + rng.nextDouble(-0.04, 0.04);
+        double wy = displayLoc.getY() + dy + rng.nextDouble(-0.04, 0.04);
+        double wz = displayLoc.getZ() + dx * sin + dz * cos + rng.nextDouble(-0.04, 0.04);
+
+        Particle.DustTransition transition = new Particle.DustTransition(bulb.core(), bulb.glow(), 0.45f);
+        world.spawnParticle(Particle.DUST_COLOR_TRANSITION, wx, wy, wz, 1, 0.0, 0.0, 0.0, 0.0, transition);
+    }
+
+    private int maxSiblingLightLevel(Block block, UUID excludeHitboxId) {
+        String encoded = encodePos(block);
+        Location center = block.getLocation().add(0.5, 0.5, 0.5);
+        int maxLevel = 0;
+        for (Entity nearby : block.getWorld().getNearbyEntities(center, 1.5, 1.5, 1.5)) {
+            if (!(nearby instanceof Interaction other) || other.getUniqueId().equals(excludeHitboxId)) continue;
+            if (!isDecoration(other)) continue;
+            String otherLightPos = other.getPersistentDataContainer().get(LIGHT_POS_KEY, PersistentDataType.STRING);
+            if (encoded.equals(otherLightPos)) {
+                Optional<CustomItem> otherItem = itemOf(other);
+                if (otherItem.isPresent() && otherItem.get().placement() != CustomItem.Placement.DOOR) {
+                    maxLevel = Math.max(maxLevel, otherItem.get().lightLevel());
+                }
+            }
+        }
+        return maxLevel;
+    }
+
     private static boolean isOpenSpace(Block block) {
         return block.getType().isAir() || block.getType() == Material.LIGHT || block.isReplaceable();
     }
 
-    private static void setLightBlock(Block block, int level) {
-        block.setType(Material.LIGHT, false);
-        if (block.getBlockData() instanceof Light lightData) {
-            lightData.setLevel(Math.max(1, Math.min(15, level)));
-            block.setBlockData(lightData, false);
+    private static boolean isLightable(Block block) {
+        Material type = block.getType();
+        if (type.isAir() || type == Material.LIGHT) return true;
+        if (type == Material.LAVA) return false;
+        if (type == Material.WATER) {
+            return block.getBlockData() instanceof Levelled lvl && lvl.getLevel() == 0;
         }
+        return block.isReplaceable();
+    }
+
+    private static void applyLight(Block block, int desiredLevel) {
+        int clamped = Math.max(1, Math.min(15, desiredLevel));
+        boolean waterlogged = false;
+        int finalLevel = clamped;
+
+        if (block.getType() == Material.WATER && block.getBlockData() instanceof Levelled lvl && lvl.getLevel() == 0) {
+            waterlogged = true;
+        } else if (block.getBlockData() instanceof Light existing) {
+            waterlogged = existing.isWaterlogged();
+            finalLevel = Math.max(existing.getLevel(), clamped);
+        }
+
+        setLightBlock(block, finalLevel, waterlogged);
+    }
+
+    private static void setLightBlock(Block block, int level, boolean waterlogged) {
+        int clamped = Math.max(1, Math.min(15, level));
+        if (block.getBlockData() instanceof Light existing
+                && existing.getLevel() == clamped
+                && existing.isWaterlogged() == waterlogged) {
+            return;
+        }
+        Light lightData = (Light) Bukkit.createBlockData(Material.LIGHT);
+        lightData.setLevel(clamped);
+        lightData.setWaterlogged(waterlogged);
+        block.setBlockData(lightData, true);
+    }
+
+    private static void clearLightBlock(Block block) {
+        if (block.getType() != Material.LIGHT) return;
+        boolean waterlogged = block.getBlockData() instanceof Light existing && existing.isWaterlogged();
+        block.setType(waterlogged ? Material.WATER : Material.AIR, true);
     }
 
     private static String encodePos(Block block) {
